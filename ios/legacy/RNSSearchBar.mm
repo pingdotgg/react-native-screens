@@ -109,6 +109,8 @@ static id RNSAddObserverRemovedWithSearchField(
   UISearchController *_controller;
   UIColor *_textColor;
   BOOL _focusRequested;
+  // Set while JS deactivates the controller, so that dismissal is not reported as a cancel.
+  BOOL _deactivatingFromJS;
 
   // We use those booleans to log a warning if user attempts to restore
   // default behavior after setting explicit value for the prop.
@@ -155,6 +157,9 @@ static id RNSAddObserverRemovedWithSearchField(
 #endif
 
   _controller.searchBar.delegate = self;
+#if !TARGET_OS_TV
+  _controller.delegate = self;
+#endif
 
   _isObscureBackgroundSet = NO;
   _isHideNavigationBarSet = NO;
@@ -467,7 +472,9 @@ static id RNSAddObserverRemovedWithSearchField(
   }
   // Search can remain expanded after the keyboard is dismissed or its host reappears.
   // Becoming first responder belongs to the separate focus command.
+  _deactivatingFromJS = !active;
   _controller.active = active;
+  _deactivatingFromJS = NO;
 }
 
 - (void)cancelSearch
@@ -477,6 +484,23 @@ static id RNSAddObserverRemovedWithSearchField(
   _controller.active = NO;
 #endif
 }
+
+#if !TARGET_OS_TV
+#pragma mark-- UISearchControllerDelegate
+
+// The close button of integrated search (iOS 26 and later) dismisses the controller without calling
+// searchBarCancelButtonClicked:, so its text stayed and no cancel event fired. Report a dismissal the
+// user started as a cancel. Dismissals requested from JS, during a navigation transition, or with an
+// already empty field (the cancel button path) are left alone.
+- (void)willDismissSearchController:(UISearchController *)searchController
+{
+  if (_deactivatingFromJS || searchController.searchBar.text.length == 0 ||
+      searchController.presentingViewController.navigationController.transitionCoordinator != nil) {
+    return;
+  }
+  [self searchBarCancelButtonClicked:searchController.searchBar];
+}
+#endif // !TARGET_OS_TV
 
 #pragma mark-- Fabric specific
 
