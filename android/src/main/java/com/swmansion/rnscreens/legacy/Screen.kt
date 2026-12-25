@@ -186,8 +186,9 @@ class Screen(
         width: Int,
         height: Int,
         headerHeight: Int,
+        offsetX: Int,
     ) {
-        updateState(width, height, headerHeight)
+        updateState(width, height, headerHeight, offsetX)
     }
 
     private fun updateSheetContentHeightWithoutAnimation(
@@ -207,7 +208,7 @@ class Screen(
         // internal offsets with the new maxHeight. This prevents the sheet from snapping back
         // to its old position when the user starts a gesture.
         parent.requestLayout()
-        updateShadowNodeScreenSize(width, clampedHeight, top + translationY.toInt())
+        updateShadowNodeScreenSize(width, clampedHeight, top + translationY.toInt(), left)
     }
 
     private fun setupInitialSheetContentHeight(
@@ -247,7 +248,7 @@ class Screen(
             val width = r - l
             val height = b - t
 
-            updateShadowNodeScreenSize(width, height, t)
+            updateShadowNodeScreenSize(width, height, t, l)
         }
     }
 
@@ -262,8 +263,8 @@ class Screen(
             requestLayout()
         }
 
-        if (coordinatorLayoutDidChange) {
-            updateShadowNodeScreenSize(width, height, top + translationY.toInt())
+        if (coordinatorLayoutDidChange || isStateInvalidated) {
+            updateShadowNodeScreenSize(width, height, top + translationY.toInt(), left)
         }
 
         footer?.onParentLayout(coordinatorLayoutDidChange, left, top, right, bottom, container!!.height)
@@ -579,7 +580,7 @@ class Screen(
 
     internal fun onSheetYTranslationChanged() {
         // Translation is relative to the bottom edge, therefore it returns negative values.
-        updateShadowNodeScreenSize(width, height, top + translationY.toInt())
+        updateShadowNodeScreenSize(width, height, top + translationY.toInt(), left)
     }
 
     override fun onDetachedFromWindow() {
