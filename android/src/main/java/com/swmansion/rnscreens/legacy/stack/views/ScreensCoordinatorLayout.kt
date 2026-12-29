@@ -27,6 +27,7 @@ internal class ScreensCoordinatorLayout(
     )
 
     private var lastSheetWidth = 0
+    private var lastSheetLeft = 0
 
     private val posture = FormSheetPostureObserver({ fragment.screen.reactContext.currentActivity }) { requestLayout() }
 
@@ -162,9 +163,11 @@ internal class ScreensCoordinatorLayout(
 
         if (fragment.screen.usesFormSheetPresentation()) {
             val widthChanged = fragment.screen.width != lastSheetWidth
+            val leftChanged = fragment.screen.left != lastSheetLeft
             lastSheetWidth = fragment.screen.width
-            // The hinge can resize the sheet without resizing its workspace-sized coordinator.
-            fragment.screen.onBottomSheetBehaviorDidLayout(changed || widthChanged)
+            lastSheetLeft = fragment.screen.left
+            // The hinge or rotation can resize or shift the sheet without resizing its workspace-sized coordinator.
+            fragment.screen.onBottomSheetBehaviorDidLayout(changed || widthChanged || leftChanged)
         }
     }
 }

@@ -16,6 +16,7 @@ abstract class FabricEnabledViewGroup(
 
     private var lastWidth = 0f
     private var lastHeight = 0f
+    private var lastOffsetX = 0f
     private var lastHeaderHeight = 0f
 
     protected var isStateInvalidated = false
@@ -35,12 +36,14 @@ abstract class FabricEnabledViewGroup(
         width: Int,
         height: Int,
         headerHeight: Int,
+        offsetX: Int,
     ) {
         // Convert px->dp with this view's own display density (see pxToDp): the global density
         // mis-scales the frame pushed to the Shadow Tree on displays whose density differs from
         // the device's main one (Samsung DeX, freeform multi-window, external monitors). See #4159.
         val realWidth: Float = pxToDp(width.toFloat())
         val realHeight: Float = pxToDp(height.toFloat())
+        val realOffsetX: Float = pxToDp(offsetX.toFloat())
         val realHeaderHeight: Float = pxToDp(headerHeight.toFloat())
 
         // Check incoming state values. If they're already the correct value, return early to prevent
@@ -51,6 +54,7 @@ abstract class FabricEnabledViewGroup(
         if (!isStateInvalidated &&
             abs(lastWidth - realWidth) < delta &&
             abs(lastHeight - realHeight) < delta &&
+            abs(lastOffsetX - realOffsetX) < delta &&
             abs(lastHeaderHeight - realHeaderHeight) < delta
         ) {
             return
@@ -60,12 +64,13 @@ abstract class FabricEnabledViewGroup(
         isStateInvalidated = false
         lastWidth = realWidth
         lastHeight = realHeight
+        lastOffsetX = realOffsetX
         lastHeaderHeight = realHeaderHeight
         val map: WritableMap =
             WritableNativeMap().apply {
                 putDouble("frameWidth", realWidth.toDouble())
                 putDouble("frameHeight", realHeight.toDouble())
-                putDouble("contentOffsetX", 0.0)
+                putDouble("contentOffsetX", realOffsetX.toDouble())
                 putDouble("contentOffsetY", realHeaderHeight.toDouble())
             }
         stateWrapper.updateState(map)

@@ -158,6 +158,12 @@ void RNSScreenShadowNode::applyFrameCorrections() {
   const auto &stateData = getStateData();
   const float lastKnownHeaderHeight = stateData.getLastKnownHeaderHeight();
   const auto &headerCorrectionModes = stateData.getHeaderCorrectionModes();
+  if (getConcreteProps().stackPresentation ==
+      RNSScreenStackPresentation::FormSheet) {
+    // Native reports a form sheet's x through contentOffset; in RTL Yoga
+    // right-anchors the capped width.
+    layoutMetrics_.frame.origin.x = 0;
+  }
   layoutMetrics_.frame.origin.y += lastKnownHeaderHeight *
       headerCorrectionModes.check(
           FrameCorrectionModes::Mode::FrameOriginCorrection);
