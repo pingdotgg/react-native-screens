@@ -558,7 +558,11 @@ class ScreenStackFragment :
             }
 
             val layoutChangeListener =
-                View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                    // A sheet in the stack's first commit is created before the container has a size.
+                    if (bottom - top != oldBottom - oldTop) {
+                        screen.sheetBehavior?.let { requireSheetDelegate().updateFirstDetentHeight(it) }
+                    }
                     sheetTransitionCoordinator.onScreenContainerLayoutChanged(screen)
                 }
             containerOnLayoutChangeListener = layoutChangeListener
