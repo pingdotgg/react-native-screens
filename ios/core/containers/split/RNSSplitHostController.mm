@@ -35,6 +35,14 @@
    * notified then, so that they report their new frames to their delegates.
    */
   NSArray<RNSSplitColumnNavigationControllerFrameObserver *> *_columnNavigationControllerFrameObservers;
+
+  /**
+   * Whether the inspector was taken out because the Split collapsed outside the window.
+   *
+   * UIKit ignores hiding an inspector there (e.g. in an unselected tab) and presents it as an empty sheet over the
+   * whole app once the Split collapses. It would do so again for an inspector put back while still collapsed.
+   */
+  BOOL _isInspectorDetached;
 }
 
 - (instancetype)initWithNumberOfColumns:(NSInteger)numberOfColumns
@@ -52,6 +60,12 @@
 }
 
 #pragma mark - UIViewController
+
+- (void)viewIsAppearing:(BOOL)animated
+{
+  [super viewIsAppearing:animated];
+  [self updateDetachedInspector];
+}
 
 - (void)viewWillTransitionToSize:(CGSize)size
        withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator
@@ -123,7 +137,9 @@
 
 #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
   if (@available(iOS 26.0, *)) {
-    [self maybeSetupInspector:currentInspectors];
+    if (!_isInspectorDetached) {
+      [self maybeSetupInspector:currentInspectors];
+    }
   }
 #endif
 
@@ -200,12 +216,39 @@
   }
 }
 
+- (void)detachInspectorIfOutsideWindow
+{
+#if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0) && !TARGET_OS_TV
+  if (@available(iOS 26.0, *)) {
+    if (self.viewIfLoaded.window == nil &&
+        [self viewControllerForColumn:UISplitViewControllerColumnInspector] != nil) {
+      _isInspectorDetached = YES;
+      [self setViewController:nil forColumn:UISplitViewControllerColumnInspector];
+    }
+  }
+#endif
+}
+
+- (void)updateDetachedInspector
+{
+  if (_isInspectorDetached) {
+    [self toggleSplitViewInspector:self.appearanceProvider.showInspector];
+  }
+}
+
 #pragma mark - Public setters
 
 - (void)toggleSplitViewInspector:(BOOL)showInspector
 {
 #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
   if (@available(iOS 26.0, *)) {
+    if (_isInspectorDetached) {
+      if (self.viewIfLoaded.window == nil || (self.isCollapsed && !showInspector)) {
+        return;
+      }
+      _isInspectorDetached = NO;
+      [self maybeSetupInspector:[self.columnsProvider inspectorCoordinators]];
+    }
     if (showInspector) {
       [self maybeShowInspector];
     } else {
@@ -415,6 +458,7 @@
 - (void)splitViewControllerDidExpand:(UISplitViewController *)svc
 {
   [self.eventsDelegate splitHostControllerDidExpand:self];
+  [self updateDetachedInspector];
 }
 
 #if RNS_IPHONE_OS_VERSION_AVAILABLE(26_0)
@@ -488,6 +532,8 @@
 - (UISplitViewControllerColumn)splitViewController:(UISplitViewController *)svc
          topColumnForCollapsingToProposedTopColumn:(UISplitViewControllerColumn)proposedTopColumn
 {
+  [self detachInspectorIfOutsideWindow];
+
   if (self.behaviorProvider.hasCustomTopColumnForCollapsing) {
     return self.behaviorProvider.topColumnForCollapsingColumn;
   }
