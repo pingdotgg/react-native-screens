@@ -198,6 +198,13 @@ class SheetDelegate(
         behavior.updateMetrics(maxAllowedHeight, expandedOffsetFromTop)
     }
 
+    /** Keeps the resting height of a collapsed sheet in step with its container. */
+    internal fun updateFirstDetentHeight(behavior: BottomSheetBehavior<Screen>) {
+        if (screen.sheetDetents.count > 1) {
+            tryResolveMaxFormSheetHeight()?.let { behavior.peekHeight = screen.sheetDetents.firstHeight(it) }
+        }
+    }
+
     internal fun configureBottomSheetBehaviour(
         behavior: BottomSheetBehavior<Screen>,
         keyboardState: KeyboardState = KeyboardNotVisible,
